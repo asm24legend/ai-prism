@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .data import GENES, attach_text_from_table, label_summary, load_labels
+from .data import GENES, attach_text_from_table, cohort_summary, label_summary, load_labels
 from .preprocess import gene_mentions, preprocess_texts
 
 
@@ -29,9 +29,12 @@ def record_run(cfg, out: Path, config_path):
                "sklearn": sklearn.__version__}, open(out / "run_info.json", "w"), indent=2)
 
 
-def load_dataset(cfg, out: Path = None, mask_override=None):
-    """Return df with columns: Patient_ID, site, GENES (1/0/NaN), TMB, raw, clean. mask_override forces the
-    gene-masking flag (used by baselines to run raw vs masked)."""
+VARIANTS = {"raw": (False, False), "masked": (True, False), "masked_p53": (True, True)}   # (mask genes, mask p53 staining)
+
+
+def load_dataset(cfg, out: Path = None, variant=None):
+    """Return df with columns: Patient_ID, site, GENES (1/0/NaN), TMB, raw, clean. `variant` (raw | masked |
+    masked_p53) overrides the masking flags of the config; None uses cfg.mask_genes / cfg.mask_p53_ihc."""
     df = load_labels(cfg)
     df = attach_text_from_table(df, cfg.reports_file, cfg.text_col, cfg.key_col)
     df["raw"] = df["Text_Report"].astype(str)
@@ -39,12 +42,16 @@ def load_dataset(cfg, out: Path = None, mask_override=None):
         rows = gene_mentions(df["raw"].tolist(), df["Patient_ID"].tolist())
         out.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(rows).to_csv(out / "gene_mentions.csv", index=False)
-        print(f"[info] {len(rows)} of {len(df)} reports name a panel gene (see gene_mentions.csv)")
+        n_g = sum(r["n_gene_hits"] > 0 for r in rows)
+        n_p = sum(r["n_p53_hits"] > 0 for r in rows)
+        print(f"[info] {n_g} of {len(df)} reports name a panel gene, {n_p} mention p53 (see gene_mentions.csv)")
     c = cfg
-    if mask_override is not None:
+    if variant is not None:
         import copy
+        if variant not in VARIANTS:
+            raise ValueError(f"unknown variant {variant!r}; choose from {list(VARIANTS)}")
         c = copy.copy(cfg)
-        c.mask_genes = mask_override
+        c.mask_genes, c.mask_p53_ihc = VARIANTS[variant]
     df["clean"] = preprocess_texts(df["raw"].tolist(), df["site"].tolist(), c)
     short = df["clean"].str.len() < cfg.min_chars
     if short.any():
@@ -61,6 +68,13 @@ def load_dataset(cfg, out: Path = None, mask_override=None):
     for _, r in ls.iterrows():
         if min(r.n_pos, r.n_neg) < 10:
             print(f"[warn] {r.gene}: fewer than 10 known {'positives' if r.n_pos < r.n_neg else 'negatives'}")
+    cs = cohort_summary(df)
+    print(f"[cohort] {cs['n_patients']} patients: {cs['n_with_panel_mutation']} with >=1 panel mutation, "
+          f"{cs['n_all_negative']} all-negative (sequenced, no qualifying mutation in the five genes)")
+    if cs["n_all_negative"] == 0:
+        print("[warn] no all-negative patient: the cohort is selected on the outcome (every patient is mutated in at "
+              "least one panel gene). Per-gene results will not transfer to unselected patients.")
     if out is not None:
         ls.to_csv(out / "label_counts.csv", index=False)
+        json.dump(cs, open(out / "cohort_summary.json", "w"), indent=2)
     return df

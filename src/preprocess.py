@@ -27,14 +27,16 @@ def mask_gene_text(t, mask_variants=True, mask_p53_ihc=False):
 
 
 def gene_mentions(texts, ids, width=40):
-    """One row per report that names a panel gene: what it says (hand-check these, Issue 7)."""
+    """One row per report that names a panel gene OR mentions p53 (immunostain): what it says. Hand-check these."""
     rows = []
+    ctx = lambda t, m: t[max(0, m.start() - width): m.end() + width].replace("\n", " ")
     for pid, t in zip(ids, texts):
-        hits = [(m.group(0), t[max(0, m.start() - width): m.end() + width].replace("\n", " "))
-                for m in GENE_RE.finditer(t)]
-        if hits:
-            rows.append({"Patient_ID": pid, "n_hits": len(hits), "matches": "; ".join(sorted({h[0] for h in hits})),
-                         "context": " || ".join(h[1] for h in hits[:3])})
+        g = [(m.group(0), ctx(t, m)) for m in GENE_RE.finditer(t)]
+        p = [ctx(t, m) for m in P53_RE.finditer(t)]
+        if g or p:
+            rows.append({"Patient_ID": pid, "n_gene_hits": len(g), "matches": "; ".join(sorted({h[0] for h in g})),
+                         "gene_context": " || ".join(h[1] for h in g[:3]),
+                         "n_p53_hits": len(p), "p53_context": " || ".join(p[:3])})
     return rows
 
 

@@ -64,7 +64,7 @@ def main():
     encoder.eval()
     device = next(encoder.parameters()).device                  # inputs go to the encoder's first device
     for variant in cfg.variants:
-        df = load_dataset(cfg, out, mask_override=(variant == "masked"))
+        df = load_dataset(cfg, out, variant=variant)
         chunker = Chunker(tok, window, cfg.window_overlap, cfg.max_chunks)
         vecs, off = embed_texts(df["clean"].tolist(), tok, encoder, chunker, cfg.embed_batch, device)
         p = cache_path(cfg, variant)

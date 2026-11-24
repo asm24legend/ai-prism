@@ -6,10 +6,16 @@ seed: 42
 n_folds: 5
 n_repeats: 3
 cv_scheme: site_grouped
+
+maf_path: data/luad_tcga_data_mutations.txt
+sequenced_ids_path: resources/luad_tcga_cases_sequenced.txt
+mutation_definition: nonsilent
+cohort: sequenced
+
 model_name: Simonlee711/Clinical_ModernBERT
-window_tokens: auto            # resolved from the checkpoint; ~125 text tokens if only 127 positions are trained
+window_tokens: auto
 window_overlap: 10
-max_chunks: 24                  # 5 windows would cover only ~590 tokens at 125/window
+max_chunks: 24
 chunk_pooling: attn
 head_type: linear
 dropout: 0.1
@@ -21,7 +27,4 @@ phase1_epochs: 20
 phase2_epochs: 10
 unfreeze_layers: 2
 mask_genes: true
-
-# Labels (Issue 3): decided - only the 5 panel genes matter; a listed patient's unlisted gene is a real 0 (TCGA whole-exome calls).
-assume_tested_if_recorded: true
-acknowledge_label_assumption: true
+mask_p53_ihc: false                                 # team decision pending (open problem 8); run both before reporting TP53

@@ -1,4 +1,9 @@
 """Run before using ANY encoder (review Appendix A).  python tools/check_encoder.py --model Simonlee711/Clinical_ModernBERT"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # works as script and as `python -m tools.x`
+
 import argparse
 
 from src.encoder_check import inspect_encoder, masked_word_accuracy
