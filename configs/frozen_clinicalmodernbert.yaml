@@ -1,0 +1,29 @@
+# Comparison encoder: Simonlee711/Clinical_ModernBERT. Loads as a classic BERT with only 127 trained positions -> ~125-token windows.
+csv_path: data/PRISM_LUAD_Dataset_-_Sheet1.csv      # only used to cross-check the table against the MAF labels
+reports_file: data/TCGA_Reports.xlsx
+output_dir: runs/frozen_clinicalmodernbert
+seed: 42
+n_folds: 5
+n_repeats: 5
+
+# ---- labels: from sequencing data only (R1/R2). Download the MAF once, see README "Labels". ----
+maf_path: data/luad_tcga_data_mutations.txt
+sequenced_ids_path: resources/luad_tcga_cases_sequenced.txt
+mutation_definition: nonsilent                      # team decision: nonsilent | kras_hotspot
+cohort: sequenced                                   # keeps sequenced patients WITHOUT a panel mutation (all-zero rows)
+
+# ---- encoder ----
+model_name: Simonlee711/Clinical_ModernBERT
+window_tokens: auto
+window_overlap: 10
+max_chunks: 24                                      # ~125-token windows need more of them
+chunk_pooling: mean
+
+# ---- evaluation (R3-R6) ----
+variants: [raw, masked, masked_p53]                 # masked_p53 also hides p53 immunostain text (team decision pending)
+cv_schemes: [site_grouped, multilabel]
+n_perm: 1000
+perm_repeats: 1
+primary_variant: masked
+primary_model: emb_lr
+primary_cv_scheme: site_grouped

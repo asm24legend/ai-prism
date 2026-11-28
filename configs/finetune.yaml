@@ -1,0 +1,30 @@
+# Fine-tuning: only worth running if a baseline in runs/frozen_baselines shows signal.
+csv_path: data/PRISM_LUAD_Dataset_-_Sheet1.csv
+reports_file: data/TCGA_Reports.xlsx
+output_dir: runs/finetune
+seed: 42
+n_folds: 5
+n_repeats: 3
+cv_scheme: site_grouped
+
+maf_path: data/luad_tcga_data_mutations.txt
+sequenced_ids_path: resources/luad_tcga_cases_sequenced.txt
+mutation_definition: nonsilent
+cohort: sequenced
+
+model_name: emilyalsentzer/Bio_ClinicalBERT   # 512 trained positions -> 510-token windows
+window_tokens: auto
+window_overlap: 10
+max_chunks: 5                                       # 5 windows of 510 tokens, overlap 10 (~2,500 tokens)
+chunk_pooling: attn
+head_type: linear
+dropout: 0.1
+batch_size: 8
+grad_accum: 1
+lr_head: 0.001
+lr_encoder: 0.00002
+phase1_epochs: 20
+phase2_epochs: 10
+unfreeze_layers: 2
+mask_genes: true
+mask_p53_ihc: false                                 # team decision pending (open problem 8); run both before reporting TP53

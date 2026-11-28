@@ -1,0 +1,10 @@
+{
+  "n_text_model_tests": 60,
+  "n_perm": 1000,
+  "perm_repeats": 1,
+  "primary": {
+    "variant": "masked",
+    "model": "emb_lr",
+    "cv_scheme": "site_grouped"
+  }
+}
